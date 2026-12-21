@@ -24,9 +24,11 @@ const Tab = createBottomTabNavigator();
 function RootNavigator() {
   const { isAuthenticated, hasCompletedOnboarding, t } = useApp();
   const [splashDone, setSplashDone] = useState(false);
-  const [otpTarget, setOtpTarget] = useState<{ identifier: string; mode: 'mobile' | 'email' } | null>(
-    null
-  );
+  const [otpTarget, setOtpTarget] = useState<{
+    identifier: string;
+    mode: 'mobile' | 'email';
+    intent: 'login' | 'register';
+  } | null>(null);
   const [activeOverlay, setActiveOverlay] = useState<
     | { type: 'profile_detail'; profileId: string }
     | { type: 'profile_builder' }
@@ -45,13 +47,14 @@ function RootNavigator() {
         <OtpScreen
           identifier={otpTarget.identifier}
           mode={otpTarget.mode}
+          intent={otpTarget.intent}
           onBack={() => setOtpTarget(null)}
         />
       );
     }
     return (
       <SignInScreen
-        onOtpRequested={(identifier, mode) => setOtpTarget({ identifier, mode })}
+        onOtpRequested={(identifier, mode, intent) => setOtpTarget({ identifier, mode, intent })}
       />
     );
   }
@@ -193,7 +196,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AppProvider>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <RootNavigator />
       </AppProvider>
     </SafeAreaProvider>

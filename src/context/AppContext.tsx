@@ -25,7 +25,7 @@ interface AppContextValue {
   currentUser: UserProfile;
   allProfiles: UserProfile[];
 
-  signInWithOtp: (identifier: string, mode: 'mobile' | 'email') => void;
+  signInWithOtp: (identifier: string, mode: 'mobile' | 'email', intent: 'login' | 'register') => void;
   completeOnboarding: (data: {
     fullName: string;
     dob: string;
@@ -33,6 +33,12 @@ interface AppContextValue {
     gender: Gender;
     lookingFor: LookingFor;
     community: Community;
+    birthTime: string;
+    birthTimeAccuracy: 'exact' | 'approximate';
+    birthPlace: string;
+    manglik: UserProfile['manglik'];
+    kundaliFileName?: string;
+    kundaliFileUri?: string;
   }) => void;
   updateProfile: (patch: Partial<UserProfile>) => void;
   updatePrivacy: (patch: Partial<PrivacySettings>) => void;
@@ -147,12 +153,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [chats, setChats] = useState<ChatThread[]>([]);
   const [messagesByChat, setMessagesByChat] = useState<Record<string, ChatMessage[]>>({});
 
-  const signInWithOtp = (identifier: string, mode: 'mobile' | 'email') => {
-    setCurrentUser((prev) => ({
-      ...prev,
-      mobile: mode === 'mobile' ? `+91${identifier}` : prev.mobile,
-      email: mode === 'email' ? identifier : prev.email,
-    }));
+  const signInWithOtp = (
+    identifier: string,
+    mode: 'mobile' | 'email',
+    intent: 'login' | 'register'
+  ) => {
+    const contactDetails = {
+      mobile: mode === 'mobile' ? `+91${identifier}` : undefined,
+      email: mode === 'email' ? identifier : undefined,
+    };
+    if (intent === 'register') {
+      setCurrentUser({
+        ...DEFAULT_USER,
+        ...contactDetails,
+        createdAt: new Date().toISOString(),
+      });
+      setHasCompletedOnboarding(false);
+    } else {
+      setCurrentUser((prev) => ({ ...prev, ...contactDetails }));
+    }
     setIsAuthenticated(true);
   };
 

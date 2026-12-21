@@ -97,6 +97,8 @@ export interface UserProfile {
   birthTimeAccuracy: 'exact' | 'approximate';
   birthPlace: string;
   manglik: ManglikStatus;
+  kundaliFileName?: string;
+  kundaliFileUri?: string;
 
   // Step 3: Education & career
   highestEducation: EducationLevel;

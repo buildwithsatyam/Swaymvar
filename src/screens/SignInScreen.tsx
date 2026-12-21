@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -18,10 +19,15 @@ import { emailSchema, indianMobileSchema } from '../utils/validation';
 export function SignInScreen({
   onOtpRequested,
 }: {
-  onOtpRequested: (identifier: string, mode: 'mobile' | 'email') => void;
+  onOtpRequested: (
+    identifier: string,
+    mode: 'mobile' | 'email',
+    intent: 'login' | 'register'
+  ) => void;
 }) {
   const { t } = useApp();
   const [mode, setMode] = useState<'mobile' | 'email'>('mobile');
+  const [accountMode, setAccountMode] = useState<'login' | 'register'>('register');
   const [value, setValue] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [error, setError] = useState('');
@@ -38,14 +44,14 @@ export function SignInScreen({
         setError(parsed.error.issues[0]?.message ?? 'Invalid mobile number');
         return;
       }
-      onOtpRequested(parsed.data, 'mobile');
+      onOtpRequested(parsed.data, 'mobile', accountMode);
     } else {
       const parsed = emailSchema.safeParse(value);
       if (!parsed.success) {
         setError(parsed.error.issues[0]?.message ?? 'Invalid email');
         return;
       }
-      onOtpRequested(parsed.data, 'email');
+      onOtpRequested(parsed.data, 'email', accountMode);
     }
   };
 
@@ -54,25 +60,51 @@ export function SignInScreen({
       style={styles.root}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      {/* Minimal Maroon Top Bar — no extra text */}
       <View style={styles.hero}>
         <View style={styles.heroTopRow}>
-          <SangamLogoMark size={36} color={Colors.creamGold} />
+          <View style={styles.logoBox}>
+            <SangamLogoMark size={34} color={Colors.crimsonPrimary} />
+          </View>
           <Text style={styles.brandTitle}>
             {t.appName} <Text style={styles.brandSub}>{t.appSub}</Text>
           </Text>
-          <LanguageSwitchPill light />
+          <LanguageSwitchPill />
         </View>
+        <Text style={styles.heroTitle}>A beautiful beginning{'\n'}starts with a hello.</Text>
+        <Text style={styles.heroSubtitle}>Meet someone who shares your values and traditions.</Text>
       </View>
 
-      {/* Sign In Sheet */}
       <View style={styles.sheet}>
-        <View>
-          <Text style={styles.sheetTitle}>{t.auth.title}</Text>
+        <ScrollView
+          contentContainerStyle={styles.sheetContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.accountSwitch}>
+            {(['login', 'register'] as const).map((account) => (
+              <TouchableOpacity
+                key={account}
+                onPress={() => setAccountMode(account)}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityState={{ selected: accountMode === account }}
+                style={[styles.accountTab, accountMode === account && styles.accountTabSelected]}
+              >
+                <Text style={[styles.accountTabText, accountMode === account && styles.accountTabTextSelected]}>
+                  {account === 'login' ? t.auth.login : t.auth.register}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <Text style={styles.sheetTitle}>
+            {accountMode === 'login' ? t.auth.loginHeading : t.auth.registerHeading}
+          </Text>
           <Text style={styles.sheetSubtitle}>
             {mode === 'mobile' ? t.auth.subtitleMobile : t.auth.subtitleEmail}
           </Text>
 
+          <Text style={styles.inputLabel}>{mode === 'mobile' ? 'Mobile number' : 'Email address'}</Text>
           <View style={[styles.inputBox, error ? styles.inputBoxError : null]}>
             {mode === 'mobile' ? (
               <>
@@ -122,7 +154,10 @@ export function SignInScreen({
             <Text style={styles.termsText}>{t.auth.termsConsent}</Text>
           </TouchableOpacity>
 
-          <PrimaryButton title={t.auth.getOtp} onPress={handleGetOtp} />
+          <PrimaryButton
+            title={accountMode === 'register' ? 'Create account with OTP' : 'Log in with OTP'}
+            onPress={handleGetOtp}
+          />
 
           <View style={styles.orRow}>
             <View style={styles.orLine} />
@@ -145,25 +180,24 @@ export function SignInScreen({
               setError('');
             }}
           />
-        </View>
 
-        {/* Bottom Trust Badges */}
-        <View style={styles.badgesRow}>
-          <View style={styles.badgeItem}>
-            <ShieldCheck size={22} color={Colors.crimsonPrimary} />
-            <Text style={styles.badgeLabel}>{t.auth.badgeVerified}</Text>
+          <View style={styles.badgesRow}>
+            <View style={styles.badgeItem}>
+              <ShieldCheck size={20} color={Colors.crimsonPrimary} />
+              <Text style={styles.badgeLabel}>{t.auth.badgeVerified}</Text>
+            </View>
+            <View style={styles.badgeSep} />
+            <View style={styles.badgeItem}>
+              <Users size={20} color={Colors.crimsonPrimary} />
+              <Text style={styles.badgeLabel}>{t.auth.badgeCommunity}</Text>
+            </View>
+            <View style={styles.badgeSep} />
+            <View style={styles.badgeItem}>
+              <Lock size={20} color={Colors.crimsonPrimary} />
+              <Text style={styles.badgeLabel}>{t.auth.badgeSafe}</Text>
+            </View>
           </View>
-          <View style={styles.badgeSep} />
-          <View style={styles.badgeItem}>
-            <Users size={22} color={Colors.crimsonPrimary} />
-            <Text style={styles.badgeLabel}>{t.auth.badgeCommunity}</Text>
-          </View>
-          <View style={styles.badgeSep} />
-          <View style={styles.badgeItem}>
-            <Lock size={22} color={Colors.crimsonPrimary} />
-            <Text style={styles.badgeLabel}>{t.auth.badgeSafe}</Text>
-          </View>
-        </View>
+        </ScrollView>
       </View>
     </KeyboardAvoidingView>
   );
@@ -172,52 +206,113 @@ export function SignInScreen({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: Colors.maroonHero,
+    backgroundColor: Colors.surface,
   },
   hero: {
-    paddingTop: 46,
+    paddingTop: 48,
     paddingHorizontal: Spacing.xl,
-    paddingBottom: 18,
-    backgroundColor: Colors.maroonHero,
+    paddingBottom: 30,
+    backgroundColor: Colors.surface,
   },
   heroTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
+  logoBox: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: Colors.crimsonSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   brandTitle: {
     flex: 1,
     marginLeft: 10,
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textOnDark,
+    fontSize: 20,
+    fontWeight: '800',
+    color: Colors.textPrimary,
   },
   brandSub: {
     fontSize: 13,
     fontWeight: '500',
-    color: Colors.creamGold,
+    color: Colors.crimsonPrimary,
+  },
+  heroTitle: {
+    color: Colors.textPrimary,
+    fontSize: 25,
+    lineHeight: 31,
+    fontWeight: '800',
+    marginTop: 22,
+  },
+  heroSubtitle: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    marginTop: 6,
   },
   sheet: {
     flex: 1,
     backgroundColor: Colors.surface,
     borderTopLeftRadius: Radii.sheet,
     borderTopRightRadius: Radii.sheet,
+    marginTop: -14,
+    overflow: 'hidden',
+  },
+  sheetContent: {
+    flexGrow: 1,
     paddingHorizontal: Spacing.xl,
-    paddingTop: 26,
-    paddingBottom: 24,
-    justifyContent: 'space-between',
+    paddingTop: 22,
+    paddingBottom: 20,
+  },
+  accountSwitch: {
+    flexDirection: 'row',
+    padding: 4,
+    backgroundColor: Colors.surfaceMuted,
+    borderRadius: Radii.md,
+    marginBottom: 20,
+  },
+  accountTab: {
+    flex: 1,
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radii.sm,
+  },
+  accountTabSelected: {
+    backgroundColor: Colors.surface,
+    shadowColor: '#75144F',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  accountTabText: {
+    color: Colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  accountTabTextSelected: {
+    color: Colors.crimsonPrimary,
+    fontWeight: '800',
   },
   sheetTitle: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 23,
+    fontWeight: '800',
     color: Colors.textPrimary,
-    textAlign: 'center',
+    textAlign: 'left',
   },
   sheetSubtitle: {
     fontSize: 13,
     color: Colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 6,
-    marginBottom: 20,
+    textAlign: 'left',
+    marginTop: 5,
+    marginBottom: 18,
+  },
+  inputLabel: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 7,
   },
   inputBox: {
     minHeight: 50,
@@ -301,7 +396,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 12,
+    paddingTop: 18,
   },
   badgeItem: {
     flex: 1,

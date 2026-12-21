@@ -8,10 +8,12 @@ import { PrimaryButton } from '../components/UIPrimitives';
 export function OtpScreen({
   identifier,
   mode,
+  intent,
   onBack,
 }: {
   identifier: string;
   mode: 'mobile' | 'email';
+  intent: 'login' | 'register';
   onBack: () => void;
 }) {
   const { t, signInWithOtp } = useApp();
@@ -30,7 +32,7 @@ export function OtpScreen({
       setError('Enter the 6-digit OTP.');
       return;
     }
-    signInWithOtp(identifier, mode);
+    signInWithOtp(identifier, mode, intent);
   };
 
   return (

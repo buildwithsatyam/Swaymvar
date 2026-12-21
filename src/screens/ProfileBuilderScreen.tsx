@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { ArrowLeft, Camera, Lock, Trash2 } from 'lucide-react-native';
+import { ArrowLeft, Camera, FileText, Lock, Trash2, Upload } from 'lucide-react-native';
 import { Colors, Radii, Spacing } from '../theme/tokens';
 import { useApp } from '../context/AppContext';
 import {
@@ -65,6 +66,22 @@ export function ProfileBuilderScreen({
     if (!res.canceled && res.assets[0]?.uri) {
       setPendingPhotoUri(res.assets[0].uri);
       setError('');
+    }
+  };
+
+  const pickKundali = async () => {
+    setError('');
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['image/*', 'application/pdf'],
+        copyToCacheDirectory: true,
+      });
+      const file = result.assets?.[0];
+      if (!result.canceled && file) {
+        updateProfile({ kundaliFileName: file.name, kundaliFileUri: file.uri });
+      }
+    } catch {
+      setError('Unable to open your files. Please try again.');
     }
   };
 
@@ -184,6 +201,20 @@ export function ProfileBuilderScreen({
                 />
               ))}
             </View>
+            <Text style={styles.label}>Kundli (Optional)</Text>
+            <TouchableOpacity style={styles.kundaliBox} onPress={pickKundali} activeOpacity={0.8}>
+              {currentUser.kundaliFileName ? (
+                <FileText size={20} color={Colors.crimsonPrimary} />
+              ) : (
+                <Upload size={20} color={Colors.crimsonPrimary} />
+              )}
+              <Text style={styles.kundaliText} numberOfLines={2}>
+                {currentUser.kundaliFileName ?? 'Select a kundli PDF or image'}
+              </Text>
+            </TouchableOpacity>
+            <Text style={styles.kundaliNote}>
+              Stored on this device in this demo; connect backend storage for secure server upload.
+            </Text>
           </View>
         )}
 
@@ -477,6 +508,21 @@ const styles = StyleSheet.create({
   },
   lockText: { flex: 1, fontSize: 12, color: Colors.warning },
   charCount: { fontSize: 12, color: Colors.textMuted, textAlign: 'right', marginTop: -6 },
+  kundaliBox: {
+    minHeight: 54,
+    borderRadius: Radii.md,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: Colors.crimsonPrimary,
+    backgroundColor: Colors.crimsonSoft,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  kundaliText: { flex: 1, fontSize: 12, fontWeight: '600', color: Colors.crimsonPrimary },
+  kundaliNote: { fontSize: 11, color: Colors.textMuted, lineHeight: 15, marginTop: 6 },
   infoNote: { fontSize: 13, color: Colors.textSecondary, lineHeight: 19, marginBottom: 16 },
   photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   photoBox: { width: 100, height: 124, borderRadius: Radii.md, overflow: 'hidden' },

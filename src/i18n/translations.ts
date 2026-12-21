@@ -13,6 +13,10 @@ export const translations = {
     },
     auth: {
       title: 'Sign In / Register',
+      login: 'Log in',
+      register: 'Create account',
+      loginHeading: 'Welcome back',
+      registerHeading: 'Find your meaningful match',
       subtitleMobile: 'Continue with your mobile number',
       subtitleEmail: 'Continue with your email address',
       mobilePlaceholder: 'Enter mobile number',
@@ -155,6 +159,10 @@ export const translations = {
     },
     auth: {
       title: 'साइन इन / रजिस्टर करें',
+      login: 'लॉग इन',
+      register: 'खाता बनाएं',
+      loginHeading: 'वापस स्वागत है',
+      registerHeading: 'अपना जीवनसाथी खोजें',
       subtitleMobile: 'अपने मोबाइल नंबर से आगे बढ़ें',
       subtitleEmail: 'अपने ईमेल से आगे बढ़ें',
       mobilePlaceholder: 'मोबाइल नंबर दर्ज करें',
@@ -297,6 +305,10 @@ export const translations = {
     },
     auth: {
       title: 'Sign In / Register',
+      login: 'Log in',
+      register: 'Account banayein',
+      loginHeading: 'Welcome back',
+      registerHeading: 'Apna meaningful match khojein',
       subtitleMobile: 'Apne mobile number se aage badhein',
       subtitleEmail: 'Apne email se aage badhein',
       mobilePlaceholder: 'Mobile number daalein',

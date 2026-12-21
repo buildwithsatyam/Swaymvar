@@ -1,27 +1,27 @@
 export const Colors = {
-  // Primary brand maroon/crimson from Asset/Sangam Matrimony Logo.webp & Sign-In Screen.webp
-  maroonDeep: '#5C0E1D',
-  maroonHero: '#6A0E22',
-  crimsonPrimary: '#9E0B2E',
-  crimsonPressed: '#7D0823',
-  crimsonSoft: '#FBECEF',
-  creamGold: '#F5EBD6',
-  creamLight: '#FAF0DC',
+  // Magenta brand palette
+  maroonDeep: '#A80E68',
+  maroonHero: '#C21878',
+  crimsonPrimary: '#C21878',
+  crimsonPressed: '#A80E68',
+  crimsonSoft: '#FCEAF4',
+  creamGold: '#FFFFFF',
+  creamLight: '#FFF5FA',
 
   // Surfaces
-  background: '#FAF7F5',
+  background: '#FFFFFF',
   surface: '#FFFFFF',
-  surfaceMuted: '#F3ECEE',
+  surfaceMuted: '#FFF1F8',
 
   // Text
-  textPrimary: '#1C1214',
-  textSecondary: '#5E4D51',
-  textMuted: '#8B797D',
+  textPrimary: '#24131E',
+  textSecondary: '#665360',
+  textMuted: '#8E7C89',
   textOnDark: '#FFFFFF',
 
   // Borders & Dividers
-  border: '#E7DCE0',
-  borderFocus: '#9E0B2E',
+  border: '#EEDCE7',
+  borderFocus: '#C21878',
 
   // Semantic
   success: '#1B7A43',
