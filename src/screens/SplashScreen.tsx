@@ -1,16 +1,16 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Colors } from '../theme/tokens';
 import { SangamLogoMark } from '../components/SangamLogo';
 
 export function SplashScreen({ onFinish }: { onFinish: () => void }) {
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const logoScale = useRef(new Animated.Value(0.8)).current;
-  const ringScale = useRef(new Animated.Value(0.65)).current;
-  const ringOpacity = useRef(new Animated.Value(0.45)).current;
-  const textOpacity = useRef(new Animated.Value(0)).current;
-  const textSlide = useRef(new Animated.Value(14)).current;
-  const lineScaleX = useRef(new Animated.Value(0)).current;
+  const [logoOpacity] = useState(() => new Animated.Value(0));
+  const [logoScale] = useState(() => new Animated.Value(0.8));
+  const [ringScale] = useState(() => new Animated.Value(0.65));
+  const [ringOpacity] = useState(() => new Animated.Value(0.45));
+  const [textOpacity] = useState(() => new Animated.Value(0));
+  const [textSlide] = useState(() => new Animated.Value(14));
+  const [lineScaleX] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     Animated.sequence([

@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sangam
+      POSTGRES_USER: sangam
+      POSTGRES_PASSWORD: sangam
+    ports:
+      - "5432:5432"
+    volumes:
+      - sangam_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sangam -d sangam"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  sangam_postgres:

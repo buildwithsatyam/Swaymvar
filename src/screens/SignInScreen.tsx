@@ -15,6 +15,7 @@ import { useApp } from '../context/AppContext';
 import { LanguageSwitchPill, SangamLogoMark } from '../components/SangamLogo';
 import { PrimaryButton, SecondaryButton } from '../components/UIPrimitives';
 import { emailSchema, indianMobileSchema } from '../utils/validation';
+import { apiRequest } from '../services/api';
 
 export function SignInScreen({
   onOtpRequested,
@@ -31,8 +32,9 @@ export function SignInScreen({
   const [value, setValue] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleGetOtp = () => {
+  const handleGetOtp = async () => {
     setError('');
     if (!acceptedTerms) {
       setError('Please accept the Terms of Use and Privacy Policy.');
@@ -44,14 +46,36 @@ export function SignInScreen({
         setError(parsed.error.issues[0]?.message ?? 'Invalid mobile number');
         return;
       }
-      onOtpRequested(parsed.data, 'mobile', accountMode);
+      setLoading(true);
+      try {
+        await apiRequest('/api/auth/request-otp', {
+          method: 'POST',
+          body: JSON.stringify({ identifier: parsed.data, mode: 'mobile', intent: accountMode }),
+        });
+        onOtpRequested(parsed.data, 'mobile', accountMode);
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : 'Unable to send OTP.');
+      } finally {
+        setLoading(false);
+      }
     } else {
       const parsed = emailSchema.safeParse(value);
       if (!parsed.success) {
         setError(parsed.error.issues[0]?.message ?? 'Invalid email');
         return;
       }
-      onOtpRequested(parsed.data, 'email', accountMode);
+      setLoading(true);
+      try {
+        await apiRequest('/api/auth/request-otp', {
+          method: 'POST',
+          body: JSON.stringify({ identifier: parsed.data, mode: 'email', intent: accountMode }),
+        });
+        onOtpRequested(parsed.data, 'email', accountMode);
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : 'Unable to send OTP.');
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
@@ -157,6 +181,7 @@ export function SignInScreen({
           <PrimaryButton
             title={accountMode === 'register' ? 'Create account with OTP' : 'Log in with OTP'}
             onPress={handleGetOtp}
+            loading={loading}
           />
 
           <View style={styles.orRow}>

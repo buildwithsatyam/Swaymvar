@@ -68,7 +68,7 @@ export function InterestsScreen({
                     <Text style={styles.meta}>
                       {profile.age} yrs • {profile.currentCity}, {profile.currentState}
                     </Text>
-                    {item.note ? <Text style={styles.note}>"{item.note}"</Text> : null}
+                    {item.note ? <Text style={styles.note}>{`"${item.note}"`}</Text> : null}
                   </View>
                 </TouchableOpacity>
 

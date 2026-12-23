@@ -27,12 +27,22 @@ export function OtpScreen({
     return () => clearInterval(id);
   }, [timer]);
 
-  const handleVerify = () => {
+  const [loading, setLoading] = useState(false);
+
+  const handleVerify = async () => {
     if (otp.trim().length !== 6) {
       setError('Enter the 6-digit OTP.');
       return;
     }
-    signInWithOtp(identifier, mode, intent);
+    setLoading(true);
+    setError('');
+    try {
+      await signInWithOtp(identifier, mode, intent, otp);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Unable to verify OTP.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -62,7 +72,7 @@ export function OtpScreen({
       <Text style={styles.hint}>{t.auth.demoOtpHint}</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <PrimaryButton title={t.auth.verifyOtp} onPress={handleVerify} />
+      <PrimaryButton title={t.auth.verifyOtp} onPress={handleVerify} loading={loading} />
 
       <View style={styles.resendWrap}>
         {timer > 0 ? (

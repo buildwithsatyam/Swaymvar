@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Language, translations } from '../i18n/translations';
 import {
   ChatMessage,
@@ -14,6 +15,7 @@ import {
 } from '../types/models';
 import { MOCK_PROFILES } from '../data/mockProfiles';
 import { maskRestrictedContactInfo } from '../utils/validation';
+import { apiRequest, setApiToken } from '../services/api';
 
 interface AppContextValue {
   lang: Language;
@@ -25,7 +27,12 @@ interface AppContextValue {
   currentUser: UserProfile;
   allProfiles: UserProfile[];
 
-  signInWithOtp: (identifier: string, mode: 'mobile' | 'email', intent: 'login' | 'register') => void;
+  signInWithOtp: (
+    identifier: string,
+    mode: 'mobile' | 'email',
+    intent: 'login' | 'register',
+    otp: string
+  ) => Promise<void>;
   completeOnboarding: (data: {
     fullName: string;
     dob: string;
@@ -136,6 +143,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserProfile>(DEFAULT_USER);
+  const [allProfiles, setAllProfiles] = useState<UserProfile[]>(MOCK_PROFILES);
 
   const [interests, setInterests] = useState<InterestItem[]>([
     {
@@ -144,7 +152,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       toUserId: 'me_001',
       note: 'Namaste, our families share similar values and background.',
       status: 'pending',
-      createdAt: new Date(Date.now() - 86400000).toISOString(),
+      createdAt: '2026-12-22T12:00:00.000Z',
     },
   ]);
 
@@ -153,58 +161,81 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [chats, setChats] = useState<ChatThread[]>([]);
   const [messagesByChat, setMessagesByChat] = useState<Record<string, ChatMessage[]>>({});
 
-  const signInWithOtp = (
+  useEffect(() => {
+    AsyncStorage.getItem('sangam_session_token')
+      .then(async (token) => {
+        if (!token) return;
+        setApiToken(token);
+        const profile = await apiRequest<UserProfile>('/api/me');
+        setCurrentUser(profile);
+        setHasCompletedOnboarding(Boolean(profile.fullName && profile.dob));
+        setIsAuthenticated(true);
+      })
+      .catch(() => {
+        setApiToken(null);
+        AsyncStorage.removeItem('sangam_session_token');
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    apiRequest<UserProfile[]>('/api/profiles')
+      .then(setAllProfiles)
+      .catch(() => setAllProfiles(MOCK_PROFILES));
+  }, [isAuthenticated]);
+
+  const signInWithOtp = async (
     identifier: string,
     mode: 'mobile' | 'email',
-    intent: 'login' | 'register'
+    intent: 'login' | 'register',
+    otp: string
   ) => {
-    const contactDetails = {
-      mobile: mode === 'mobile' ? `+91${identifier}` : undefined,
-      email: mode === 'email' ? identifier : undefined,
-    };
-    if (intent === 'register') {
-      setCurrentUser({
-        ...DEFAULT_USER,
-        ...contactDetails,
-        createdAt: new Date().toISOString(),
-      });
-      setHasCompletedOnboarding(false);
-    } else {
-      setCurrentUser((prev) => ({ ...prev, ...contactDetails }));
-    }
+    const result = await apiRequest<{ token: string; user: UserProfile }>('/api/auth/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({ identifier, mode, intent, otp }),
+    });
+    setApiToken(result.token);
+    await AsyncStorage.setItem('sangam_session_token', result.token);
+    setCurrentUser(result.user);
+    setHasCompletedOnboarding(Boolean(result.user.fullName && result.user.dob));
     setIsAuthenticated(true);
   };
 
-  const completeOnboarding: AppContextValue['completeOnboarding'] = (data) => {
-    setCurrentUser((prev) => ({
-      ...prev,
-      ...data,
-      accountStatus: prev.ageVerified ? 'active' : 'onboarding',
-    }));
+  const completeOnboarding: AppContextValue['completeOnboarding'] = async (data) => {
+    const profile = await apiRequest<UserProfile>('/api/me/onboarding', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    setCurrentUser(profile);
     setHasCompletedOnboarding(true);
   };
 
-  const updateProfile = (patch: Partial<UserProfile>) => {
+  const updateProfile = async (patch: Partial<UserProfile>) => {
     setCurrentUser((prev) => ({ ...prev, ...patch }));
+    const profile = await apiRequest<UserProfile>('/api/me', {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+    setCurrentUser(profile);
   };
 
   const updatePrivacy = (patch: Partial<PrivacySettings>) => {
+    const nextPrivacy = { ...currentUser.privacy, ...patch };
     setCurrentUser((prev) => ({
       ...prev,
-      privacy: { ...prev.privacy, ...patch },
+      privacy: nextPrivacy,
     }));
+    apiRequest<UserProfile>('/api/me', {
+      method: 'PATCH',
+      body: JSON.stringify({ privacy: nextPrivacy }),
+    }).catch(() => {});
   };
 
   const submitVerification = (aadhaarFile: string, biodataFile: string) => {
-    setCurrentUser((prev) => ({
-      ...prev,
-      aadhaarFileName: aadhaarFile,
-      biodataFileName: biodataFile,
-      consentAccepted: true,
-      verificationStatus: 'submitted',
-      profileState: 'pending_verification',
-      accountStatus: 'pending_verification',
-    }));
+    apiRequest<UserProfile>('/api/me/verification', {
+      method: 'POST',
+      body: JSON.stringify({ aadhaarFileName: aadhaarFile, biodataFileName: biodataFile }),
+    }).then(setCurrentUser).catch(() => {});
   };
 
   const approveDemoVerification = () => {
@@ -230,7 +261,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return { ok: true };
     }
     const item: InterestItem = {
-      id: `int_${Date.now()}`,
+      id: `int_${interests.length + 1}`,
       fromUserId: currentUser.id,
       toUserId,
       note: note?.slice(0, 150),
@@ -326,9 +357,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const logout = () => setIsAuthenticated(false);
+  const logout = () => {
+    apiRequest('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    setApiToken(null);
+    AsyncStorage.removeItem('sangam_session_token');
+    setIsAuthenticated(false);
+  };
 
   const deleteAccount = () => {
+    apiRequest('/api/me', { method: 'DELETE' }).catch(() => {});
+    setApiToken(null);
+    AsyncStorage.removeItem('sangam_session_token');
     setCurrentUser(DEFAULT_USER);
     setHasCompletedOnboarding(false);
     setIsAuthenticated(false);
@@ -346,7 +385,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated,
         hasCompletedOnboarding,
         currentUser,
-        allProfiles: MOCK_PROFILES,
+        allProfiles,
         signInWithOtp,
         completeOnboarding,
         updateProfile,
